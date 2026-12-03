@@ -1,16 +1,13 @@
-# Written by Superbot when it set up git here: installed and generated folders are never your changes. Edit freely.
+# Ignore build artifacts and non-source files
+bootstrap-fast.ps1
+bootstrap.ps1
+handover-session.json
+kit/
+token-radar-01/
+makefun-keypair.json
+req.json
+manifest.json
+*.tar.gz
 node_modules/
-.wrangler/
-.vite/
-.next/
-.nuxt/
-.turbo/
-.parcel-cache/
-.cache/
-__pycache__/
-.pytest_cache/
-.mypy_cache/
-.venv/
-.gradle/
-.DS_Store
-.godot/
+.env
+.env.local
