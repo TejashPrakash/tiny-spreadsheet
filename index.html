@@ -1,1 +1,183 @@
-<!DOCTYPE html><html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Tiny</style></head><body><table id="s"><tbody></tbody></table><script>var C=26,R=100,d={},A="A".charCodeAt(0);function cl(c){var s="";while(c>=0){s=String.fromCharCode(65+c%26)+s;c=Math.floor(c/26)-1}return s}function lc(l){var c=0;for(var i=0;i<l.length;i++)c=c*26+l.charCodeAt(i)-64;return c-1}function pa(a){var m=a.match(/^([A-Z]+)(\d+)$/);return m?{c:lc(m[1]),r:parseInt(m[2])}:null}function gcd(a){return d[a]||{v:"",f:""}};function scd(a,f,v){d[a]={f,v}};function ef(f){if(!f.startsWith("="))return f;var e=f.slice(1);try{var p=e.replace(/[A-Z]+\d+/g,r=>{var c=gcd(r);return c.v!=""?c.v:"0"});return eval(p)}catch{return"#ERROR"}};function rd(){var ch=1,it=0;while(ch&&it<10){ch=0;it++;for(var a in d){var c=d[a];if(c.f.startsWith("=")){var nv=ef(c.f);if(nv!==c.v){c.v=nv;ch=1}}}};function rc(a){var td=document.querySelector("td[data-addr='"+a+"']");if(!td)return;var c=gcd(a);td.textContent=c.v!=""?c.v:""}function ra(){var na=0;for(var a in d){if(d[a].f.startsWith("=")){na=1}}};function sl(a){var td=document.querySelector("td[data-addr='"+a+"']");if(td){document.querySelectorAll("td.s").forEach(function(e){e.classList.remove("s")});td.classList.add("s");var c=gcd(a);fi.value=c.f||c.v||""}};var fi=document.createElement("input");fi.style.cssText="position:fixed;left:-999px";document.body.appendChild(fi);var ca=document.getElementById("ca"),sc=document.getElementById("sc"),sm=document.getElementById("sn");tb.onclick=function(e){var td=e.target.closest("td");if(td){var a=td.dataset.addr;sl(a)}};tb.onkeydown=function(e){var td=e.target.closest("td");if(!td)return;var a=td.dataset.addr;var p={c:null,r:null};if(a.length>1){p.c=a.charCodeAt(0)-A;p.r=parseInt(a.substring(1))}switch(e.key){case"ArrowUp":if(p.r&&p.r>1){sl(cl(p.c)+""+(p.r-1))}break;case"ArrowDown":if(p.r<R){sl(cl(p.c)+""+(p.r+1))}break;case"ArrowLeft":if(p.c>0){sl(cl(p.c-1)+""+p.r)}break;case"ArrowRight":if(p.c<C-1){sl(cl(p.c+1)+""+p.r)}break;case"Enter":case"F2":e.preventDefault();sl(a);fi.select();}if(e.key=="Enter"){fi.onblur=function(){var v=fi.value.trim();var aa=ca.dataset.addr||"A1";if(v.startsWith("=")){var nv=ef(v);scd(aa,v,nv)}else{scd(aa,v,v)}ra();sm.textContent="Ready";fi.value=""}fi.blur()}sl("A1")</script></body></html>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Tiny Spreadsheet</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;height:100vh;display:flex;flex-direction:column;font:13px system-ui,sans-serif;color:#1d242c}
+#bar{display:flex;gap:6px;align-items:center;padding:8px;background:#fff;border-bottom:1px solid #d6dbe1}
+button{font:inherit;padding:4px 10px;border:1px solid #d6dbe1;background:#fff;cursor:pointer}
+#wrap{flex:1;overflow:auto}
+table{border-collapse:separate;border-spacing:0;table-layout:fixed}
+th,td{border-right:1px solid #e2e6ea;border-bottom:1px solid #e2e6ea;height:24px;padding:0;overflow:hidden;white-space:nowrap}
+th{background:#f3f5f7;font:600 11px system-ui;text-align:center;position:sticky;z-index:2}
+thead th{top:0}
+tbody th{left:0;width:40px;min-width:40px}
+thead th:first-child{left:0;z-index:3}
+td{width:92px;padding:0 5px;cursor:cell}
+td.n{text-align:right}
+td.s{outline:2px solid #2f6fd0;outline-offset:-2px}
+td input{width:calc(100% + 10px);margin:0 -5px;height:100%;border:0;outline:0;padding:0 4px;font:13px ui-monospace,monospace}
+</style>
+</head>
+<body>
+<div id="bar">
+<button id="save">Save</button><button id="load">Load</button><button id="csv">CSV</button>
+</div>
+<div id="wrap">
+<table><thead><tr id="hd"></tr></thead><tbody id="bd"></tbody></table>
+</div>
+<script>
+const C=26,R=100,K="tiny-sheet";
+const cn=c=>String.fromCharCode(65+c),key=(r,c)=>cn(c)+(r+1);
+const rc=s=>{const m=/^([A-Z]+)(\d+)$/i.exec(s);if(!m||m[1].length!=1)return null;const r=+m[2]-1,c=m[1].toUpperCase().charCodeAt()-65;return r>=0&&r<R&&c>=0&&c<C?[r,c]:null};
+let cells={},ar=0,ac=0,ed=0,inp=null;
+const $=id=>document.getElementById(id),bd=$("bd");
+let h="<th></th>";
+for(let c=0;c<C;c++)h+="<th>"+cn(c)+"</th>";
+$("hd").innerHTML=h;
+h="";
+for(let r=0;r<R;r++){
+  h+="<tr><th>"+(r+1)+"</th>";
+  for(let c=0;c<C;c++)h+="<td data-r="+r+" data-c="+c+"></td>";
+  h+="</tr>";
+}
+bd.innerHTML=h;
+const td=(r,c)=>bd.rows[r].cells[c+1];
+
+function val(k,seen){
+  if(seen.has(k))throw 0;
+  const v=ev(cells[k],new Set(seen).add(k));
+  if(v==="#ERR")throw 0;
+  return v===""?0:+v||0;
+}
+function calc(k){return ev(cells[k],new Set([k]))}
+function ev(raw,seen){
+  if(!raw)return "";
+  if(raw[0]!="=")return raw;
+  seen=seen||new Set();
+  try{
+    let e=raw.slice(1).replace(/SUM\(\s*([A-Z]+\d+)\s*:\s*([A-Z]+\d+)\s*\)/gi,(m,a,b)=>{
+      const p=rc(a),q=rc(b);
+      if(!p||!q)throw 0;
+      let s=0;
+      for(let r=Math.min(p[0],q[0]);r<=Math.max(p[0],q[0]);r++)
+        for(let c=Math.min(p[1],q[1]);c<=Math.max(p[1],q[1]);c++)s+=val(key(r,c),seen);
+      return "("+s+")";
+    }).replace(/[A-Z]+\d+/gi,a=>"("+val(a.toUpperCase(),seen)+")");
+    if(/[^0-9+\-*/(). ]/.test(e))return "#ERR";
+    const v=Function("return("+e+")")();
+    return isFinite(v)?Math.round(v*1e10)/1e10:"#ERR";
+  }catch(x){return "#ERR"}
+}
+
+function render(){
+  for(let r=0;r<R;r++)for(let c=0;c<C;c++){
+    if(ed&&r==ar&&c==ac)continue;
+    const el=td(r,c),v=calc(key(r,c));
+    el.className=(r==ar&&c==ac?"s":"")+(v!==""&&!isNaN(v)?" n":"")+(v=="#ERR"?" e":"");
+    el.textContent=v;
+  }
+}
+
+function sel(r,c){
+  if(r<0||r>=R||c<0||c>=C)return;
+  if(ed)commit();
+  ar=r;ac=c;render();
+  td(r,c).scrollIntoView({block:"nearest"});
+}
+
+function commit(){
+  if(!ed)return;
+  ed=0;
+  const v=inp.value,k=key(ar,ac);
+  inp=null;
+  if(v==="")delete cells[k];else cells[k]=v;
+  render();
+}
+
+function edit(ch){
+  if(ed)return;
+  ed=1;
+  const el=td(ar,ac);
+  el.innerHTML="<input>";
+  inp=el.firstChild;
+  inp.value=ch!=null?ch:(cells[key(ar,ac)]||"");
+  inp.focus();
+  inp.setSelectionRange(inp.value.length,inp.value.length);
+  inp.onkeydown=e=>{
+    if(e.key=="Enter"){e.preventDefault();commit();sel(ar+1,ac)}
+    else if(e.key=="Escape"){e.preventDefault();ed=0;inp=null;render()}
+    else if(e.key=="Tab"){e.preventDefault();commit();sel(ar,ac+(e.shiftKey?-1:1))}
+  };
+  inp.onblur=commit;
+}
+
+onkeydown=e=>{
+  if(e.target.tagName=="INPUT")return;
+  const k=e.key;
+  if(k.startsWith("Arrow")){
+    e.preventDefault();
+    sel(ar+(k=="ArrowDown")-(k=="ArrowUp"),ac+(k=="ArrowRight")-(k=="ArrowLeft"));
+    return;
+  }
+  if(k=="Enter"||k=="F2"){e.preventDefault();edit();return}
+  if(k=="Tab"){e.preventDefault();sel(ar,ac+(e.shiftKey?-1:1));return}
+  if(k=="Delete"||k=="Backspace"){e.preventDefault();delete cells[key(ar,ac)];render();return}
+  if(k.length==1&&!e.ctrlKey&&!e.metaKey&&!e.altKey){e.preventDefault();edit(k)}
+};
+
+bd.onclick=e=>{
+  if(e.target.tagName=="INPUT")return;
+  const x=e.target.closest("td");
+  if(x)sel(+x.dataset.r,+x.dataset.c);
+};
+bd.ondblclick=e=>{
+  if(e.target.tagName=="INPUT")return;
+  const x=e.target.closest("td");
+  if(x){sel(+x.dataset.r,+x.dataset.c);edit()}
+};
+
+$("save").onclick=()=>{
+  if(ed)commit();
+  try{localStorage.setItem(K,JSON.stringify(cells))}
+  catch(x){alert("Save failed")}
+};
+$("load").onclick=()=>{
+  try{
+    const d=JSON.parse(localStorage.getItem(K)||"null");
+    if(!d){alert("Nothing saved");return}
+    cells={};
+    for(const k in d)if(rc(k)&&typeof d[k]=="string"&&d[k])cells[k]=d[k];
+    render();
+  }catch(x){alert("Load failed")}
+};
+$("csv").onclick=()=>{
+  if(ed)commit();
+  let mr=-1,mc=-1;
+  for(const k in cells){
+    const p=rc(k);
+    if(p){mr=Math.max(mr,p[0]);mc=Math.max(mc,p[1])}
+  }
+  if(mr<0){alert("Nothing to export");return}
+  const o=[];
+  for(let r=0;r<=mr;r++){
+    const w=[];
+    for(let c=0;c<=mc;c++){
+      let v=calc(key(r,c));
+      if(/[",\n\r]/.test(v))v='"'+v.replace(/"/g,'""')+'"';
+      w.push(v);
+    }
+    o.push(w.join(","));
+  }
+  const u=URL.createObjectURL(new Blob([o.join("\r\n")],{type:"text/csv"})),a=document.createElement("a");
+  a.href=u;a.download="sheet.csv";a.click();
+  setTimeout(()=>URL.revokeObjectURL(u),1e3);
+};
+
+render();
+</script>
+</body>
+</html>
